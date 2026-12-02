@@ -37,6 +37,8 @@ HTTP 网关端口为 `18429`，直连 API 为 `19429`，PostgreSQL 为 `17929`�
 |---|---|
 | `GET/POST /artifacts`、`POST /artifacts/{object_code}/sockets`、`GET /sockets/{code}` | 查和填报物件、授权、缺位和修复档 |
 | `GET/POST /bead-stock`、`GET /adhesive-coupons/coverage`、`POST /adhesive-coupons` | 查备珠来源或登记既有校准观测 |
+| `GET /adhesive-coupons/supplements/risk`、`POST/GET /adhesive-coupons/supplements` | 按整板留出估色误差排序未补测备珠，领一张补测单 |
+| `POST /adhesive-coupons/supplements/{id}/readings`、`GET /adhesive-coupons/supplements/{id}` | 分次交固化读数，查还缺哪颗 |
 | `POST/GET /sockets/{socket}/match`、`GET /jobs/{id}` | 排队并查看分组验算与候选色差 |
 | `POST /sockets/{socket}/locks`、`POST /bead-locks/{id}/withdraw` | 预留或退回备珠 |
 | `POST /bead-locks/{id}/witness`、`GET /completed-placements` | 完成独立见证并查交接档案 |
@@ -44,6 +46,8 @@ HTTP 网关端口为 `18429`，直连 API 为 `19429`，PostgreSQL 为 `17929`�
 ## 计算口径
 
 先线性化 sRGB，再用 D65 参考白将 XYZ 转为 CIELAB。训练输入为干珠的 L*、a*、b* 和反光率，目标为同一模拟条件下的固定位 Lab。按介质分别训练标准化后使用距离倒数加权的五近邻回归。每个介质至少三个包含五条观测的模拟板，采用三折按板留组。记录每折平均 ΔE₇₆、总体均值和原始输入摘要。预测 ΔE₇₆ 上限 8.0，平均验证 ΔE₇₆ 上限 6.0。物理侧隙需在 0.05–0.35 mm，深度余量需在 0–0.60 mm。最后由不同账号见证珠号和实测色，实测色差门槛为 7.0。上述阈值服务于模拟台账。
+
+补测沿用同一口径：按整板留出观测的 ΔE₇₆，对每颗未补测备珠取其干色与反光最近五条试片的留出误差加权估值，估值最高的五颗组成补测单。补测单同一时刻至多一张；同种介质有未完成单时原样续用，重复领单返回同一张。固化读数按珠号幂等写入，五颗齐备时整板作为 `SUPP-*` 板进入训练，未齐备前不参与。
 
 ## 本地开发和目录
 

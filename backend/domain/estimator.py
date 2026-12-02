@@ -26,11 +26,32 @@ def model():
     return make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=NEIGHBORS, weights="distance"))
 
 
-def train(rows):
+def trainable(rows):
+    """Keep only whole simulated panels that are large enough to be held out as a group."""
     panel_counts = Counter(row["panel"] for row in rows)
     selected = [row for row in rows if panel_counts[row["panel"]] >= 5]
     if len({row["panel"] for row in selected}) < FOLDS:
         raise DomainError(409, "At least three panels with five observations each are required")
+    return selected
+
+
+def holdout_residuals(rows):
+    """Return the panel-held-out color miss of every observation used for training."""
+    selected = trainable(rows)
+    vectors = [feature(row) for row in selected]
+    targets = [from_row(row, "set") for row in selected]
+    panels = [row["panel"] for row in selected]
+    residuals = [0.0] * len(selected)
+    for train_ids, test_ids in GroupKFold(FOLDS).split(vectors, targets, panels):
+        estimate = model().fit([vectors[idx] for idx in train_ids], [targets[idx] for idx in train_ids])
+        predicted = estimate.predict([vectors[idx] for idx in test_ids])
+        for idx, result in zip(test_ids, predicted):
+            residuals[idx] = delta_e(targets[idx], result)
+    return selected, residuals
+
+
+def train(rows):
+    selected = trainable(rows)
 
     vectors = [feature(row) for row in selected]
     targets = [from_row(row, "set") for row in selected]

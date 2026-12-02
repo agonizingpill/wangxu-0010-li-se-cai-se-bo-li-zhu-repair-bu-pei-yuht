@@ -72,6 +72,18 @@ class WithdrawalIn(BaseModel):
     note: str = Field(min_length=5, max_length=280)
 
 
+class SupplementIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    medium: Medium
+    bead_codes: list[Code] | None = Field(default=None, max_length=20)
+
+
+class ReadingIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    bead_code: Code
+    cured_rgb: RGB
+
+
 class WitnessIn(BaseModel):
     bead_code: Code
     observed_rgb: RGB
